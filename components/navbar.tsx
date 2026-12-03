@@ -15,12 +15,7 @@ import { UserAvatar } from "@/components/user-avatar"
 import { authClient } from "@/lib/auth-client"
 import { getRoleLabel, isSignUpRole, isUserRole, roleLabels } from "@/lib/roles"
 
-const navLinks = [
-  { label: "Find jobs", href: "/jobs" },
-  { label: "Companies", href: "/companies" },
-  { label: "How it works", href: "/how-it-works" },
-  { label: "About us", href: "/about" },
-]
+
 
 function LanguageButton({ className = "" }: { className?: string }) {
   return (
@@ -66,6 +61,14 @@ export function Navbar() {
   const { data: session, isPending } = authClient.useSession()
   const [menuOpen, setMenuOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
+
+  const navLinks = [
+    { label: "Find jobs", href: "/jobs" },
+    { label: "Companies", href: "/companies" },
+    { label: "How it works", href: "/how-it-works" },
+    { label: "About us", href: "/about" },
+    { label: "Dashboard", href: `/dashboard/${session?.user?.role || 'seeker'} ` },
+  ]
 
   useEffect(() => {
     if (isPending || !session || pathname === "/complete-signup") {
