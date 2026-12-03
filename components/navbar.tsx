@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { ChevronDown, Menu, X } from "lucide-react"
 import { toast } from "sonner"
 
@@ -13,6 +13,7 @@ import logo from "@/app/images/logo.png"
 import { consumePendingAuthToast } from "@/components/auth/auth-toast"
 import { UserAvatar } from "@/components/user-avatar"
 import { authClient } from "@/lib/auth-client"
+import { getRoleLabel, isSignUpRole, isUserRole, roleLabels } from "@/lib/roles"
 
 const navLinks = [
   { label: "Find jobs", href: "/jobs" },
@@ -61,31 +62,118 @@ function CtaLink({ className = "" }: { className?: string }) {
 
 export function Navbar() {
   const router = useRouter()
+  const pathname = usePathname()
   const { data: session, isPending } = authClient.useSession()
   const [menuOpen, setMenuOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
 
   useEffect(() => {
-    if (isPending || !session) {
+    if (isPending || !session || pathname === "/complete-signup") {
       return
     }
 
-    const pendingToast = consumePendingAuthToast()
+    const pending = consumePendingAuthToast()
 
-    if (pendingToast === "sign-up") {
-      const firstName = session.user.name?.trim().split(/\s+/)[0]
-
-      toast.success("Account created", {
-        description: firstName
-          ? `Welcome to Hireloop, ${firstName}. Your account is ready.`
-          : "Welcome to Hireloop. Your account is ready.",
-      })
-    } else if (pendingToast === "sign-in") {
-      toast.success("Welcome back", {
-        description: `You're signed in as ${session.user.email}.`,
-      })
+    if (!pending) {
+      return
     }
-  }, [isPending, session])
+
+    let active = true
+
+    async function finishOAuthSignIn() {
+      if (!session) {
+        return
+      }
+
+      const accountRole = isUserRole(session.user.role)
+        ? session.user.role
+        : null
+      const expectedRole = pending?.role ?? null
+
+      if (expectedRole) {
+        if (accountRole && accountRole !== expectedRole) {
+          await authClient.signOut()
+
+          if (!active) {
+            return
+          }
+
+          toast.error("That role doesn't match", {
+            description:
+              "We couldn't sign you in with that role. Try again with the role you registered with.",
+          })
+
+          setMenuOpen(false)
+          router.replace("/sign-in")
+          router.refresh()
+          return
+        }
+
+        if (!accountRole) {
+          if (!isSignUpRole(expectedRole)) {
+            await authClient.signOut()
+
+            if (!active) {
+              return
+            }
+
+            toast.error("Admin access required", {
+              description:
+                "This account doesn't have an admin role yet. Admin access must be provisioned by Hireloop.",
+            })
+
+            setMenuOpen(false)
+            router.replace("/sign-in")
+            router.refresh()
+            return
+          }
+
+          const { error } = await authClient.updateUser({ role: expectedRole })
+
+          if (error) {
+            await authClient.signOut()
+
+            if (!active) {
+              return
+            }
+
+            toast.error("Couldn't verify your role", {
+              description:
+                "Your account doesn't have a role assigned yet. Please sign in again.",
+            })
+            return
+          }
+        }
+      }
+
+      if (!active) {
+        return
+      }
+
+      const resolvedRole = getRoleLabel(expectedRole ?? accountRole)
+      const roleSuffix = resolvedRole ? ` · ${resolvedRole}` : ""
+
+      if (pending?.mode === "sign-up") {
+        const firstName = session.user.name?.trim().split(/\s+/)[0]
+
+        toast.success("Welcome back", {
+          description: firstName
+            ? `${firstName}, this account is already set up. Signed in as ${session.user.email}${roleSuffix}.`
+            : `This account is already set up. Signed in as ${session.user.email}${roleSuffix}.`,
+        })
+      } else {
+        toast.success("Welcome back", {
+          description: `You're signed in as ${session.user.email}${roleSuffix}.`,
+        })
+      }
+    }
+
+    finishOAuthSignIn()
+
+    return () => {
+      active = false
+    }
+  }, [isPending, pathname, router, session])
 
   async function handleSignOut() {
     if (signingOut) {
@@ -121,6 +209,8 @@ export function Navbar() {
   }
 
   const displayName = session?.user.name || session?.user.email
+  const accountRole =
+    session && isUserRole(session.user.role) ? session.user.role : null
 
   const authControls = (
     <>
@@ -132,15 +222,28 @@ export function Navbar() {
       ) : session ? (
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2.5">
-            <span title={session.user.email}>
+            <span
+              title={
+                accountRole
+                  ? `${session.user.email} · ${roleLabels[accountRole]}`
+                  : session.user.email
+              }
+            >
               <UserAvatar
                 name={session.user.name}
                 email={session.user.email}
                 image={session.user.image}
               />
             </span>
-            <span className="hidden max-w-[9rem] truncate text-sm font-medium text-white/70 xl:inline">
-              {displayName}
+            <span className="hidden min-w-0 flex-col xl:flex">
+              <span className="max-w-[9rem] truncate text-sm font-medium text-white/70">
+                {displayName}
+              </span>
+              {accountRole && (
+                <span className="mt-0.5 text-[10px] font-semibold tracking-[0.12em] text-[#FFB15C] uppercase">
+                  {roleLabels[accountRole]}
+                </span>
+              )}
             </span>
           </div>
           <button

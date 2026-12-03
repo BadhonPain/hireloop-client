@@ -13,16 +13,25 @@ import { clearPendingAuthToast } from "@/components/auth/auth-toast"
 import { FormStatus } from "@/components/auth/form-status"
 import { GoogleAuthButton } from "@/components/auth/google-auth-button"
 import { PasswordInput } from "@/components/auth/password-input"
+import { RoleSelector } from "@/components/auth/role-selector"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { authClient } from "@/lib/auth-client"
+import {
+  isSignUpRole,
+  isUserRole,
+  roleLabels,
+  USER_ROLES,
+  type UserRole,
+} from "@/lib/roles"
 
 type SignInData = {
   email: string
   password: string
   remember: boolean
+  role: UserRole
 }
 
 type FormStatusState = {
@@ -34,6 +43,7 @@ const initialData: SignInData = {
   email: "",
   password: "",
   remember: false,
+  role: "seeker",
 }
 
 const fieldClassName =
@@ -57,6 +67,11 @@ export function SignInForm() {
     setData((current) => ({ ...current, remember: checked }))
   }
 
+  function handleRoleChange(role: UserRole) {
+    setStatus(null)
+    setData((current) => ({ ...current, role }))
+  }
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
@@ -66,6 +81,9 @@ export function SignInForm() {
 
     setStatus(null)
     setIsSubmitting(true)
+    // Any leftover OAuth intent from an abandoned Google attempt should not
+    // apply to this email sign-in.
+    clearPendingAuthToast()
 
     try {
       const { data: result, error } = await authClient.signIn.email({
@@ -85,15 +103,51 @@ export function SignInForm() {
         return
       }
 
+      const accountRole = result?.user.role
+
+      if (!isUserRole(accountRole)) {
+        if (!isSignUpRole(data.role)) {
+          await authClient.signOut()
+          setStatus({
+            type: "error",
+            message:
+              "This account has no role assigned yet. Admin access must be provisioned by Hireloop.",
+          })
+          return
+        }
+
+        const { error: updateError } = await authClient.updateUser({
+          role: data.role,
+        })
+
+        if (updateError) {
+          await authClient.signOut()
+          setStatus({
+            type: "error",
+            message:
+              "We couldn't finish setting up this account's role. Please try signing in again.",
+          })
+          return
+        }
+      } else if (accountRole !== data.role) {
+        await authClient.signOut()
+        setStatus({
+          type: "error",
+          message:
+            "The selected role doesn't match this account. Try again with the role you registered with.",
+        })
+        return
+      }
+
       setStatus({
         type: "success",
-        message: "Signed in successfully. Redirecting...",
+        message: `Signed in as a ${roleLabels[data.role].toLowerCase()}. Redirecting...`,
       })
 
       clearPendingAuthToast()
 
       toast.success("Welcome back", {
-        description: `You're signed in as ${result?.user.email ?? data.email.trim()}.`,
+        description: `You're signed in as ${result?.user.email ?? data.email.trim()} · ${roleLabels[data.role]}.`,
       })
 
       router.replace("/")
@@ -127,7 +181,22 @@ export function SignInForm() {
         </>
       }
     >
-      <GoogleAuthButton label="Continue with Google" disabled={isSubmitting} />
+      <RoleSelector
+        value={data.role}
+        roles={USER_ROLES}
+        onChange={handleRoleChange}
+        variant="compact"
+        label="Signing in as"
+        disabled={isSubmitting}
+      />
+
+      <div className="mt-6">
+        <GoogleAuthButton
+          label="Continue with Google"
+          role={data.role}
+          disabled={isSubmitting}
+        />
+      </div>
 
       <AuthDivider />
 

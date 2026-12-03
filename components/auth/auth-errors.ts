@@ -25,6 +25,8 @@ export function getAuthErrorMessage(
     case "PASSWORD_TOO_LONG":
       return "That password is too long. Please choose a shorter one."
     default:
-      return error?.message || fallback
+      // Never surface raw server messages: they can reveal validation rules or
+      // account details. Show a safe, caller-provided message instead.
+      return fallback
   }
 }

@@ -13,11 +13,19 @@ import { clearPendingAuthToast } from "@/components/auth/auth-toast"
 import { FormStatus } from "@/components/auth/form-status"
 import { GoogleAuthButton } from "@/components/auth/google-auth-button"
 import { PasswordInput } from "@/components/auth/password-input"
+import { RoleSelector } from "@/components/auth/role-selector"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { authClient } from "@/lib/auth-client"
+import {
+  isSignUpRole,
+  roleLabels,
+  SIGN_UP_ROLES,
+  type SignUpRole,
+  type UserRole,
+} from "@/lib/roles"
 
 type SignUpData = {
   name: string
@@ -25,6 +33,7 @@ type SignUpData = {
   password: string
   confirmPassword: string
   terms: boolean
+  role: SignUpRole
 }
 
 type FormStatusState = {
@@ -38,6 +47,7 @@ const initialData: SignUpData = {
   password: "",
   confirmPassword: "",
   terms: false,
+  role: "seeker",
 }
 
 const fieldClassName =
@@ -62,6 +72,15 @@ export function SignUpForm() {
   function handleTermsChange(checked: boolean) {
     setStatus(null)
     setData((current) => ({ ...current, terms: checked }))
+  }
+
+  function handleRoleChange(role: UserRole) {
+    if (!isSignUpRole(role)) {
+      return
+    }
+
+    setStatus(null)
+    setData((current) => ({ ...current, role }))
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -90,12 +109,16 @@ export function SignUpForm() {
     }
 
     setIsSubmitting(true)
+    // Any leftover OAuth intent from an abandoned Google attempt should not
+    // apply to this email sign-up.
+    clearPendingAuthToast()
 
     try {
       const { data: result, error } = await authClient.signUp.email({
         name: data.name.trim(),
         email: data.email.trim(),
         password: data.password,
+        role: data.role,
       })
 
       if (error) {
@@ -111,17 +134,18 @@ export function SignUpForm() {
 
       setStatus({
         type: "success",
-        message: "Account created successfully. Redirecting...",
+        message: `Account created as a ${roleLabels[data.role].toLowerCase()}. Redirecting...`,
       })
 
       clearPendingAuthToast()
 
       const firstName = (result?.user.name ?? data.name.trim()).split(/\s+/)[0]
+      const roleLabel = roleLabels[data.role].toLowerCase()
 
       toast.success("Account created", {
         description: firstName
-          ? `Welcome to Hireloop, ${firstName}. Your account is ready.`
-          : "Welcome to Hireloop. Your account is ready.",
+          ? `Welcome to Hireloop, ${firstName}. Your ${roleLabel} account is ready.`
+          : `Welcome to Hireloop. Your ${roleLabel} account is ready.`,
       })
 
       router.replace("/")
@@ -155,11 +179,21 @@ export function SignUpForm() {
         </>
       }
     >
-      <GoogleAuthButton
-        label="Sign up with Google"
-        mode="sign-up"
+      <RoleSelector
+        value={data.role}
+        roles={SIGN_UP_ROLES}
+        onChange={handleRoleChange}
         disabled={isSubmitting}
       />
+
+      <div className="mt-6">
+        <GoogleAuthButton
+          label="Sign up with Google"
+          mode="sign-up"
+          role={data.role}
+          disabled={isSubmitting}
+        />
+      </div>
 
       <AuthDivider />
 

@@ -1,6 +1,6 @@
 import Image from "next/image"
 import Link from "next/link"
-import { CheckCircle2, Sparkles } from "lucide-react"
+import { ArrowLeft, CheckCircle2, Sparkles } from "lucide-react"
 
 import ctaBg from "@/app/images/cta-bg.png"
 import globe from "@/app/images/globe.png"
@@ -41,8 +41,9 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
             </Link>
             <Link
               href="/"
-              className="text-xs font-medium text-white/45 transition-colors hover:text-white"
+              className="inline-flex h-9 items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 text-xs font-semibold text-white/80 transition-colors hover:border-white/25 hover:bg-white/10 hover:text-white"
             >
+              <ArrowLeft className="size-3.5" aria-hidden="true" />
               Back home
             </Link>
           </div>

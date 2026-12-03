@@ -7,15 +7,17 @@ import { getAuthErrorMessage } from "@/components/auth/auth-errors"
 import {
   clearPendingAuthToast,
   markPendingAuthToast,
-  type PendingAuthToast,
+  type PendingAuthMode,
 } from "@/components/auth/auth-toast"
 import { FormStatus } from "@/components/auth/form-status"
 import { Button } from "@/components/ui/button"
 import { authClient } from "@/lib/auth-client"
+import type { UserRole } from "@/lib/roles"
 
 type GoogleAuthButtonProps = {
   label: string
-  mode?: PendingAuthToast
+  mode?: PendingAuthMode
+  role?: UserRole
   disabled?: boolean
 }
 
@@ -45,6 +47,7 @@ function GoogleIcon() {
 export function GoogleAuthButton({
   label,
   mode = "sign-in",
+  role,
   disabled = false,
 }: GoogleAuthButtonProps) {
   const [isLoading, setIsLoading] = useState(false)
@@ -53,12 +56,13 @@ export function GoogleAuthButton({
   async function handleGoogleSignIn() {
     setError(null)
     setIsLoading(true)
-    markPendingAuthToast(mode)
+    markPendingAuthToast(mode, role)
 
     try {
       const { error } = await authClient.signIn.social({
         provider: "google",
         callbackURL: "/",
+        newUserCallbackURL: "/complete-signup",
       })
 
       if (error) {
