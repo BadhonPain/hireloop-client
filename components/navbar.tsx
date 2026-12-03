@@ -1,13 +1,18 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { ChevronDown, Menu, X } from "lucide-react"
+import { toast } from "sonner"
 
 import ctaBg from "@/app/images/cta-bg.png"
 import globe from "@/app/images/globe.png"
 import logo from "@/app/images/logo.png"
+import { consumePendingAuthToast } from "@/components/auth/auth-toast"
+import { UserAvatar } from "@/components/user-avatar"
+import { authClient } from "@/lib/auth-client"
 
 const navLinks = [
   { label: "Find jobs", href: "/jobs" },
@@ -55,7 +60,108 @@ function CtaLink({ className = "" }: { className?: string }) {
 }
 
 export function Navbar() {
+  const router = useRouter()
+  const { data: session, isPending } = authClient.useSession()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [signingOut, setSigningOut] = useState(false)
+
+  useEffect(() => {
+    if (isPending || !session) {
+      return
+    }
+
+    const pendingToast = consumePendingAuthToast()
+
+    if (pendingToast === "sign-up") {
+      const firstName = session.user.name?.trim().split(/\s+/)[0]
+
+      toast.success("Account created", {
+        description: firstName
+          ? `Welcome to Hireloop, ${firstName}. Your account is ready.`
+          : "Welcome to Hireloop. Your account is ready.",
+      })
+    } else if (pendingToast === "sign-in") {
+      toast.success("Welcome back", {
+        description: `You're signed in as ${session.user.email}.`,
+      })
+    }
+  }, [isPending, session])
+
+  async function handleSignOut() {
+    if (signingOut) {
+      return
+    }
+
+    setSigningOut(true)
+
+    try {
+      const { error } = await authClient.signOut()
+
+      if (error) {
+        toast.error("Couldn't sign you out", {
+          description: error.message || "Please try again in a moment.",
+        })
+        return
+      }
+
+      toast.success("Signed out", {
+        description: "You've been safely signed out. See you soon.",
+      })
+
+      setMenuOpen(false)
+      router.replace("/")
+      router.refresh()
+    } catch {
+      toast.error("Couldn't sign you out", {
+        description: "Please check your connection and try again.",
+      })
+    } finally {
+      setSigningOut(false)
+    }
+  }
+
+  const displayName = session?.user.name || session?.user.email
+
+  const authControls = (
+    <>
+      {isPending ? (
+        <span
+          aria-hidden="true"
+          className="size-9 animate-pulse rounded-full bg-white/10"
+        />
+      ) : session ? (
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
+            <span title={session.user.email}>
+              <UserAvatar
+                name={session.user.name}
+                email={session.user.email}
+                image={session.user.image}
+              />
+            </span>
+            <span className="hidden max-w-[9rem] truncate text-sm font-medium text-white/70 xl:inline">
+              {displayName}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            disabled={signingOut}
+            className="text-sm font-medium text-white/70 transition-colors hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {signingOut ? "Signing out..." : "Sign out"}
+          </button>
+        </div>
+      ) : (
+        <Link
+          href="/sign-in"
+          className="text-sm font-medium text-white/70 transition-colors hover:text-white"
+        >
+          Sign in
+        </Link>
+      )}
+    </>
+  )
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-white/10 bg-[#05050b]/95 text-white backdrop-blur supports-[backdrop-filter]:bg-[#05050b]/80">
@@ -86,12 +192,7 @@ export function Navbar() {
 
         <div className="hidden items-center gap-3 md:flex">
           <LanguageButton />
-          <Link
-            href="/sign-in"
-            className="text-sm font-medium text-white/70 transition-colors hover:text-white"
-          >
-            Sign in
-          </Link>
+          {authControls}
           <CtaLink />
         </div>
 
@@ -132,13 +233,7 @@ export function Navbar() {
 
           <div className="mt-4 flex items-center gap-3 border-t border-white/10 pt-4">
             <LanguageButton />
-            <Link
-              href="/sign-in"
-              onClick={() => setMenuOpen(false)}
-              className="text-sm font-medium text-white/70 transition-colors hover:text-white"
-            >
-              Sign in
-            </Link>
+            {authControls}
             <CtaLink className="ml-auto" />
           </div>
         </div>
