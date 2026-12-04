@@ -63,7 +63,7 @@ export function Navbar() {
   const [signingOut, setSigningOut] = useState(false)
 
   const navLinks = [
-    { label: "Find jobs", href: "/jobs" },
+    { label: "Browse jobs", href: "/browse-jobs" },
     { label: "Companies", href: "/companies" },
     { label: "How it works", href: "/how-it-works" },
     { label: "About us", href: "/about" },
