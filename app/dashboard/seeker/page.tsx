@@ -12,11 +12,12 @@ import {
 } from "lucide-react"
 
 import { SeekerApplicationCard } from "@/components/jobs/seeker-application-card"
+import { SeekerPlanBanner } from "@/components/jobs/seeker-plan-banner"
 import { Button } from "@/components/ui/button"
 import { auth } from "@/lib/auth"
 import { HireloopApiError } from "@/lib/hireloop-api"
 import { getSeekerApplications } from "@/lib/jobs-data"
-import type { JobSeekerApplication } from "@/lib/jobs"
+import type { JobSeekerApplication, SeekerPlanUsage } from "@/lib/jobs"
 import { isUserRole } from "@/lib/roles"
 
 export const metadata: Metadata = {
@@ -62,11 +63,19 @@ export default async function SeekerDashboardPage() {
   }
 
   let applications: JobSeekerApplication[] = []
+  let planUsage: SeekerPlanUsage | null = null
   let errorMessage: string | null = null
 
   try {
     const result = await getSeekerApplications(session.user.id)
     applications = result.applications
+    planUsage = {
+      plan: result.plan,
+      planLabel: result.planLabel,
+      applicationLimit: result.applicationLimit,
+      applicationsUsed: result.applicationsUsed,
+      applicationsRemaining: result.applicationsRemaining,
+    }
   } catch (error) {
     errorMessage =
       error instanceof HireloopApiError
@@ -103,6 +112,8 @@ export default async function SeekerDashboardPage() {
           Browse jobs
         </Button>
       </div>
+
+      {planUsage && <SeekerPlanBanner usage={planUsage} />}
 
       <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatCard

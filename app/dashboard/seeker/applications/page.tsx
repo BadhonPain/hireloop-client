@@ -5,12 +5,13 @@ import { redirect } from "next/navigation"
 import { BriefcaseBusiness, FileText, Search } from "lucide-react"
 
 import { SeekerApplicationCard } from "@/components/jobs/seeker-application-card"
+import { SeekerPlanBanner } from "@/components/jobs/seeker-plan-banner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { auth } from "@/lib/auth"
 import { HireloopApiError } from "@/lib/hireloop-api"
 import { getSeekerApplications } from "@/lib/jobs-data"
-import type { JobSeekerApplication } from "@/lib/jobs"
+import type { JobSeekerApplication, SeekerPlanUsage } from "@/lib/jobs"
 import { isUserRole } from "@/lib/roles"
 
 export const metadata: Metadata = {
@@ -39,6 +40,7 @@ export default async function SeekerApplicationsPage({
   const jobId = Array.isArray(params.jobId) ? params.jobId[0] : params.jobId
 
   let applications: JobSeekerApplication[] = []
+  let planUsage: SeekerPlanUsage | null = null
   let errorMessage: string | null = null
 
   try {
@@ -47,6 +49,13 @@ export default async function SeekerApplicationsPage({
       jobId || undefined
     )
     applications = result.applications
+    planUsage = {
+      plan: result.plan,
+      planLabel: result.planLabel,
+      applicationLimit: result.applicationLimit,
+      applicationsUsed: result.applicationsUsed,
+      applicationsRemaining: result.applicationsRemaining,
+    }
   } catch (error) {
     errorMessage =
       error instanceof HireloopApiError
@@ -81,6 +90,8 @@ export default async function SeekerApplicationsPage({
           Browse jobs
         </Button>
       </div>
+
+      {planUsage && <SeekerPlanBanner usage={planUsage} />}
 
       {jobId && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/50 px-4 py-3 text-sm">

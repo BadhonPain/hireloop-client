@@ -110,6 +110,26 @@ export type RecruiterWorkspace = {
   company: RecruiterCompany | null
 }
 
+export const SEEKER_PLANS = {
+  free: { label: "Free", monthlyApplicationLimit: 3 },
+  pro: { label: "Pro", monthlyApplicationLimit: 10 },
+  premium: { label: "Premium", monthlyApplicationLimit: null },
+} as const
+
+export type SeekerPlan = keyof typeof SEEKER_PLANS
+
+export function isSeekerPlan(value: unknown): value is SeekerPlan {
+  return typeof value === "string" && value in SEEKER_PLANS
+}
+
+export type SeekerPlanUsage = {
+  plan: SeekerPlan
+  planLabel: string
+  applicationLimit: number | null
+  applicationsUsed: number
+  applicationsRemaining: number | null
+}
+
 export type JobLocation = {
   city: string
   country: string
@@ -244,6 +264,11 @@ export type JobSeekerApplication = {
 export type JobSeekerApplicationsResponse = {
   applications: JobSeekerApplication[]
   total: number
+  plan: SeekerPlan
+  planLabel: string
+  applicationLimit: number | null
+  applicationsUsed: number
+  applicationsRemaining: number | null
 }
 
 export type RecruiterApplicant = {
