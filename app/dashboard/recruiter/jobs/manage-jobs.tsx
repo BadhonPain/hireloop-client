@@ -304,7 +304,14 @@ export function ManageJobs({
           <span>
             You&apos;ve reached the {workspace.planLabel} plan limit of{" "}
             {workspace.activeJobLimit} active jobs. Close a role to free up a
-            slot, or upgrade your plan to post more.
+            slot, or{" "}
+            <Link
+              href="/dashboard/recruiter/billing"
+              className="font-medium underline underline-offset-4"
+            >
+              upgrade your plan
+            </Link>{" "}
+            to post more.
           </span>
         </div>
       )}
