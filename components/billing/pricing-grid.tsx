@@ -1,7 +1,8 @@
 "use client"
 
 import Link from "next/link"
-import { Check } from "lucide-react"
+import { useFormStatus } from "react-dom"
+import { Check, Loader2, Lock } from "lucide-react"
 import { toast } from "sonner"
 
 import { Badge } from "@/components/ui/badge"
@@ -13,6 +14,27 @@ import {
   type BillingRole,
 } from "@/lib/plans"
 import { cn } from "@/lib/utils"
+
+const SEEKER_CHECKOUT_PLANS = new Set(["pro", "premium"])
+
+function CheckoutButton({ label }: { label: string }) {
+  const { pending } = useFormStatus()
+
+  return (
+    <Button
+      type="submit"
+      disabled={pending}
+      className="w-full bg-[#FFA14A] text-[#221407] hover:bg-[#ffb46e]"
+    >
+      {pending ? (
+        <Loader2 className="animate-spin" aria-hidden="true" />
+      ) : (
+        <Lock aria-hidden="true" />
+      )}
+      {pending ? "Redirecting..." : label}
+    </Button>
+  )
+}
 
 type PlanUsage = {
   used: number
@@ -49,6 +71,13 @@ export function PricingGrid({
             : planIndex > currentIndex
               ? "Upgrade"
               : "Downgrade"
+
+        const canCheckout =
+          cta === "checkout" &&
+          role === "seeker" &&
+          currentPlan === "free" &&
+          SEEKER_CHECKOUT_PLANS.has(plan.id) &&
+          action === "Upgrade"
 
         return (
           <div
@@ -130,15 +159,20 @@ export function PricingGrid({
                 >
                   {action}
                 </Button>
+              ) : canCheckout ? (
+                <form action="/api/checkout_sessions" method="POST">
+                  <input type="hidden" name="plan" value={plan.id} />
+                  <CheckoutButton label={`Upgrade to ${plan.label}`} />
+                </form>
               ) : (
                 <Button
                   className="w-full bg-[#FFA14A] text-[#221407] hover:bg-[#ffb46e]"
                   onClick={() => {
-                    // TODO: Start Stripe Checkout for this plan.
-                    toast.info(`${plan.label} checkout is coming soon.`, {
-                      description:
-                        "Stripe payments will be connected to this button.",
-                    })
+                    toast.info(
+                      role === "recruiter"
+                        ? "Recruiter checkout is coming soon."
+                        : "Contact support to change your plan."
+                    )
                   }}
                 >
                   {action}

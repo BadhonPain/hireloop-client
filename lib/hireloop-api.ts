@@ -14,6 +14,7 @@ import type {
   RecruiterApplicantsResponse,
   RecruiterJob,
   RecruiterWorkspace,
+  SeekerPlan,
 } from "@/lib/jobs"
 
 const API_URL = process.env.HIRELOOP_API_URL ?? "http://localhost:5000"
@@ -279,6 +280,33 @@ export async function fetchSeekerApplications(
   return request<JobSeekerApplicationsResponse>(
     `/public/applications${query}`,
     userId
+  )
+}
+
+export type StripeSeekerPlanUpdate = {
+  userId: string
+  plan: SeekerPlan
+  customerId: string | null
+  subscriptionId: string
+  subscriptionStatus: string
+  eventId: string
+  eventCreated: number
+}
+
+export async function updateSeekerPlanFromStripe(
+  payload: StripeSeekerPlanUpdate
+): Promise<{ updated: boolean; stale?: boolean }> {
+  if (!API_SECRET) {
+    throw new HireloopApiError(
+      "The job service is not configured. Please try again later.",
+      500
+    )
+  }
+
+  return sendRequest<{ updated: boolean; stale?: boolean }>(
+    "/billing/seeker-plan",
+    { method: "POST", body: payload },
+    { "x-api-secret": API_SECRET }
   )
 }
 
