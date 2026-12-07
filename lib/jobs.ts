@@ -60,6 +60,24 @@ export function isJobStatus(value: unknown): value is JobStatus {
   )
 }
 
+export const JOB_SORT_VALUES = [
+  "newest",
+  "oldest",
+  "salary-high",
+  "salary-low",
+  "title",
+] as const
+
+export type JobSort = (typeof JOB_SORT_VALUES)[number]
+
+export const jobSortLabels: Record<JobSort, string> = {
+  newest: "Newest first",
+  oldest: "Oldest first",
+  "salary-high": "Salary: high to low",
+  "salary-low": "Salary: low to high",
+  title: "Job title A–Z",
+}
+
 export const RECRUITER_PLANS = {
   free: { label: "Free", activeJobLimit: 3 },
   growth: { label: "Growth", activeJobLimit: 10 },
@@ -119,6 +137,137 @@ export type RecruiterJob = {
   responsibilities: string
   requirements: string
   benefits: string | null
+}
+
+export type PublicCompany = {
+  id: string | null
+  name: string
+  industry: string | null
+  location: string | null
+  logo: string | null
+  website: string | null
+  employeeCount: string | null
+  description: string | null
+  status: CompanyStatus
+}
+
+export type PublicJob = {
+  id: string
+  title: string
+  category: string
+  type: JobType
+  status: JobStatus
+  applicantsCount: number
+  createdAt: string
+  deadline: string | null
+  isExpired: boolean
+  location: JobLocation
+  salary: JobSalary | null
+  companyName: string | null
+  company: PublicCompany | null
+  responsibilities: string
+  requirements: string
+  benefits: string | null
+}
+
+export type PublicJobFacet = {
+  value: string
+  count: number
+}
+
+export type PublicJobFacets = {
+  total: number
+  remoteCount: number
+  categories: PublicJobFacet[]
+  types: PublicJobFacet[]
+  locations: PublicJobFacet[]
+}
+
+export type PublicJobStats = {
+  activeJobs: number
+  companies: number
+  seekers: number
+}
+
+export type PublicJobsResponse = {
+  jobs: PublicJob[]
+  total: number
+  page: number
+  pageSize: number
+  totalPages: number
+  facets: PublicJobFacets
+  stats: PublicJobStats
+}
+
+export type PublicJobDetailResponse = {
+  job: PublicJob
+  similarJobs: PublicJob[]
+}
+
+export const APPLICATION_STATUSES = [
+  "applied",
+  "under-review",
+  "shortlisted",
+  "rejected",
+  "offered",
+] as const
+
+export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number]
+
+export const applicationStatusLabels: Record<ApplicationStatus, string> = {
+  applied: "Applied",
+  "under-review": "Under review",
+  shortlisted: "Shortlisted",
+  rejected: "Rejected",
+  offered: "Offered",
+}
+
+export type JobApplicationSummary = {
+  id: string
+  status: ApplicationStatus
+  createdAt: string | null
+  updatedAt: string | null
+}
+
+export type JobSeekerApplication = {
+  id: string
+  jobId: string
+  jobTitle: string
+  companyName: string | null
+  status: ApplicationStatus
+  coverLetter: string | null
+  createdAt: string | null
+  updatedAt: string | null
+  job: PublicJob | null
+}
+
+export type JobSeekerApplicationsResponse = {
+  applications: JobSeekerApplication[]
+  total: number
+}
+
+export type RecruiterApplicant = {
+  id: string
+  seekerId: string
+  name: string
+  email: string | null
+  coverLetter: string | null
+  status: ApplicationStatus
+  createdAt: string | null
+  updatedAt: string | null
+}
+
+export type RecruiterApplicantsResponse = {
+  jobId: string
+  jobTitle: string
+  total: number
+  applicants: RecruiterApplicant[]
+}
+
+export type ApplyToJobResponse = {
+  applicationId: string
+  status: ApplicationStatus
+  message: string
 }
 
 export type JobFormState = {

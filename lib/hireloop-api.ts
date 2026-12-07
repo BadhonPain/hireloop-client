@@ -1,7 +1,17 @@
+import {
+  buildJobSearchParams,
+  type JobSearchFilters,
+} from "@/lib/job-search"
 import type {
+  ApplyToJobResponse,
+  JobApplicationSummary,
   JobSalary,
+  JobSeekerApplicationsResponse,
   JobStatus,
   JobType,
+  PublicJobDetailResponse,
+  PublicJobsResponse,
+  RecruiterApplicantsResponse,
   RecruiterJob,
   RecruiterWorkspace,
 } from "@/lib/jobs"
@@ -53,18 +63,11 @@ type RequestOptions = {
   body?: unknown
 }
 
-async function request<T>(
+async function sendRequest<T>(
   path: string,
-  userId: string,
-  options: RequestOptions = {}
+  options: RequestOptions,
+  headers: Record<string, string>
 ): Promise<T> {
-  if (!API_SECRET) {
-    throw new HireloopApiError(
-      "The job service is not configured. Please try again later.",
-      500
-    )
-  }
-
   let response: Response
 
   try {
@@ -72,8 +75,7 @@ async function request<T>(
       method: options.method ?? "GET",
       headers: {
         "content-type": "application/json",
-        "x-api-secret": API_SECRET,
-        "x-user-id": userId,
+        ...headers,
       },
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
       cache: "no-store",
@@ -107,6 +109,32 @@ async function request<T>(
   }
 
   return data as T
+}
+
+async function request<T>(
+  path: string,
+  userId: string,
+  options: RequestOptions = {}
+): Promise<T> {
+  if (!API_SECRET) {
+    throw new HireloopApiError(
+      "The job service is not configured. Please try again later.",
+      500
+    )
+  }
+
+  return sendRequest<T>(path, options, {
+    "x-api-secret": API_SECRET,
+    "x-user-id": userId,
+  })
+}
+
+async function publicRequest<T>(path: string): Promise<T> {
+  return sendRequest<T>(
+    path,
+    {},
+    API_SECRET ? { "x-api-secret": API_SECRET } : {}
+  )
 }
 
 export async function fetchWorkspace(
@@ -186,5 +214,80 @@ export async function deleteJobRequest(
     `/jobs/${encodeURIComponent(jobId)}`,
     userId,
     { method: "DELETE" }
+  )
+}
+
+export async function fetchPublicJobs(
+  filters: JobSearchFilters
+): Promise<PublicJobsResponse> {
+  const query = buildJobSearchParams(filters).toString()
+
+  return publicRequest<PublicJobsResponse>(
+    `/public/jobs${query ? `?${query}` : ""}`
+  )
+}
+
+export async function fetchPublicJob(
+  jobId: string
+): Promise<PublicJobDetailResponse | null> {
+  try {
+    return await publicRequest<PublicJobDetailResponse>(
+      `/public/jobs/${encodeURIComponent(jobId)}`
+    )
+  } catch (error) {
+    if (error instanceof HireloopApiError && error.status === 404) {
+      return null
+    }
+
+    throw error
+  }
+}
+
+export async function fetchJobApplication(
+  userId: string,
+  jobId: string
+): Promise<JobApplicationSummary | null> {
+  const data = await request<{ application: JobApplicationSummary | null }>(
+    `/public/jobs/${encodeURIComponent(jobId)}/application`,
+    userId
+  )
+
+  return data.application
+}
+
+export async function applyToJobRequest(
+  userId: string,
+  jobId: string,
+  coverLetter: string
+): Promise<ApplyToJobResponse> {
+  return request<ApplyToJobResponse>(
+    `/public/jobs/${encodeURIComponent(jobId)}/apply`,
+    userId,
+    {
+      method: "POST",
+      body: { coverLetter },
+    }
+  )
+}
+
+export async function fetchSeekerApplications(
+  userId: string,
+  jobId?: string
+): Promise<JobSeekerApplicationsResponse> {
+  const query = jobId ? `?jobId=${encodeURIComponent(jobId)}` : ""
+
+  return request<JobSeekerApplicationsResponse>(
+    `/public/applications${query}`,
+    userId
+  )
+}
+
+export async function fetchJobApplicants(
+  userId: string,
+  jobId: string
+): Promise<RecruiterApplicantsResponse> {
+  return request<RecruiterApplicantsResponse>(
+    `/jobs/${encodeURIComponent(jobId)}/applicants`,
+    userId
   )
 }
