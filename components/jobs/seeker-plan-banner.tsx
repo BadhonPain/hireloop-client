@@ -11,6 +11,9 @@ export function SeekerPlanBanner({ usage }: { usage: SeekerPlanUsage }) {
     return null
   }
 
+  const upgradeTarget =
+    usage.plan === "free" ? "Pro or Premium" : "Premium"
+
   return (
     <div
       role="status"
@@ -25,7 +28,8 @@ export function SeekerPlanBanner({ usage }: { usage: SeekerPlanUsage }) {
         </p>
         <p className="mt-0.5 text-sm text-muted-foreground">
           You&apos;ve used {usage.applicationsUsed} of {usage.applicationLimit}{" "}
-          applications this month. Upgrade your plan to apply to more roles.
+          applications this month. Upgrade to {upgradeTarget} to apply to more
+          roles.
         </p>
       </div>
     </div>
