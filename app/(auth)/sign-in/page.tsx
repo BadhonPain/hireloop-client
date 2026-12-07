@@ -7,6 +7,22 @@ export const metadata: Metadata = {
   description: "Sign in to your Hireloop account.",
 }
 
-export default function SignInPage() {
-  return <SignInForm />
+function safeRedirect(value: string | string[] | undefined) {
+  const candidate = Array.isArray(value) ? value[0] : value
+
+  if (!candidate || !candidate.startsWith("/") || candidate.startsWith("//")) {
+    return undefined
+  }
+
+  return candidate
+}
+
+export default async function SignInPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+}) {
+  const params = await searchParams
+
+  return <SignInForm redirectTo={safeRedirect(params.next)} />
 }

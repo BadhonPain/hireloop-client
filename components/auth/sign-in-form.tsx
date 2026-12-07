@@ -49,7 +49,7 @@ const initialData: SignInData = {
 const fieldClassName =
   "h-11 border-white/15 bg-white/5 pl-10 text-white placeholder:text-white/30 focus-visible:border-[#FFA14A] focus-visible:ring-[#FFA14A]/20 md:h-11"
 
-export function SignInForm() {
+export function SignInForm({ redirectTo }: { redirectTo?: string } = {}) {
   const router = useRouter()
   const [data, setData] = useState<SignInData>(initialData)
   const [status, setStatus] = useState<FormStatusState | null>(null)
@@ -150,7 +150,7 @@ export function SignInForm() {
         description: `You're signed in as ${result?.user.email ?? data.email.trim()} · ${roleLabels[data.role]}.`,
       })
 
-      router.replace("/")
+      router.replace(redirectTo ?? "/")
       router.refresh()
     } catch {
       setStatus({
