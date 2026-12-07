@@ -112,7 +112,7 @@ export type RecruiterWorkspace = {
 
 export const SEEKER_PLANS = {
   free: { label: "Free", monthlyApplicationLimit: 3 },
-  pro: { label: "Pro", monthlyApplicationLimit: 10 },
+  pro: { label: "Pro", monthlyApplicationLimit: 30 },
   premium: { label: "Premium", monthlyApplicationLimit: null },
 } as const
 

@@ -28,7 +28,7 @@ export const SEEKER_PLAN_CATALOG: PlanCatalogItem[] = [
   {
     id: "pro",
     label: SEEKER_PLANS.pro.label,
-    priceMonthly: 9,
+    priceMonthly: 19,
     tagline: "Apply more, land faster",
     limitLabel: `${SEEKER_PLANS.pro.monthlyApplicationLimit} applications / month`,
     features: [
@@ -41,7 +41,7 @@ export const SEEKER_PLAN_CATALOG: PlanCatalogItem[] = [
   {
     id: "premium",
     label: SEEKER_PLANS.premium.label,
-    priceMonthly: 19,
+    priceMonthly: 39,
     tagline: "For an always-on search",
     limitLabel: "Unlimited applications",
     features: [

@@ -29,7 +29,7 @@ export default function PricingPage() {
       </div>
 
       <p className="mt-8 text-center text-xs text-muted-foreground">
-        Secure checkout is coming soon. You&apos;ll be able to pay with Stripe
+        Paid job seeker plans are billed monthly through secure Stripe checkout
         from your dashboard.
       </p>
     </main>

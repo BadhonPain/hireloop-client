@@ -78,8 +78,8 @@ export default async function SeekerBillingPage() {
       </div>
 
       <p className="mt-6 text-xs text-muted-foreground">
-        Secure checkout is coming soon. You&apos;ll be able to pay with Stripe
-        from this page.
+        Paid plans are billed monthly. Your plan updates after Stripe confirms
+        your payment.
       </p>
     </div>
   )

@@ -19,3 +19,22 @@ To use the components in your app, import them as follows:
 ```tsx
 import { Button } from "@/components/ui/button";
 ```
+
+## Stripe billing
+
+Seeker Pro and Premium use monthly USD prices of $19 and $39. Checkout uses
+the recurring Stripe prices configured in
+`app/api/checkout_sessions/route.ts`. Stripe sends payment and subscription
+events to `/api/stripe/webhook`, which syncs the user's plan through the
+Hireloop API.
+
+Configure `STRIPE_WEBHOOK_SECRET` in the app environment with the signing
+secret for that webhook endpoint. Subscribe the endpoint to:
+
+- `checkout.session.completed`
+- `checkout.session.async_payment_succeeded`
+- `customer.subscription.created`
+- `customer.subscription.updated`
+- `customer.subscription.deleted`
+
+Keep the Stripe secret keys and webhook signing secret out of source control.
