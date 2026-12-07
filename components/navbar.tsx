@@ -63,11 +63,11 @@ export function Navbar() {
   const [signingOut, setSigningOut] = useState(false)
 
   const navLinks = [
-    { label: "Browse jobs", href: "/browse-jobs" },
+    { label: "Browse jobs", href: "/jobs" },
     { label: "Companies", href: "/companies" },
     { label: "How it works", href: "/how-it-works" },
     { label: "About us", href: "/about" },
-    { label: "Dashboard", href: `/dashboard/${session?.user?.role || 'seeker'} ` },
+    { label: "Dashboard", href: `/dashboard/${session?.user?.role || "seeker"}` },
   ]
 
   useEffect(() => {

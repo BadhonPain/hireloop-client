@@ -1,21 +1,29 @@
-import React from 'react';
+import { redirect } from "next/navigation"
 
-const BrowseJobsPage = async ({
-    searchParams,
+export default async function BrowseJobsPage({
+  searchParams,
 }: {
-    searchParams: Promise<{ [key: string]: string | string[] | undefined }>
-}) => {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+}) {
+  const params = await searchParams
+  const urlSearch = new URLSearchParams()
 
-    const search = await searchParams;
-    const urlSearch = new URLSearchParams(search as Record<string, string>)
-    const query = urlSearch.toString();
-    console.log(query);
+  for (const [key, value] of Object.entries(params)) {
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        if (item !== undefined) {
+          urlSearch.append(key, item)
+        }
+      }
+      continue
+    }
 
-    return (
-        <div>
-            <h2>Bom Bola, Khankir Pola !</h2>
-        </div>
-    );
-};
+    if (value !== undefined) {
+      urlSearch.set(key, value)
+    }
+  }
 
-export default BrowseJobsPage;
+  const query = urlSearch.toString()
+
+  redirect(query ? `/jobs?${query}` : "/jobs")
+}
