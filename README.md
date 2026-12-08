@@ -22,11 +22,10 @@ import { Button } from "@/components/ui/button";
 
 ## Stripe billing
 
-Seeker Pro and Premium use monthly USD prices of $19 and $39. Checkout uses
-the recurring Stripe prices configured in
-`app/api/checkout_sessions/route.ts`. Stripe sends payment and subscription
-events to `/api/stripe/webhook`, which syncs the user's plan through the
-Hireloop API.
+Seeker Pro and Premium use monthly USD prices of $19 and $39. Configure their
+recurring Stripe Price IDs with `STRIPE_SEEKER_PRO_PRICE_ID` and
+`STRIPE_SEEKER_PREMIUM_PRICE_ID`. Stripe sends payment and subscription events
+to `/api/stripe/webhook`, which syncs the user's plan through the Hireloop API.
 
 Configure `STRIPE_WEBHOOK_SECRET` in the app environment with the signing
 secret for that webhook endpoint. Subscribe the endpoint to:

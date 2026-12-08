@@ -6,9 +6,9 @@ import { fetchSeekerApplications, fetchWorkspace } from '@/lib/hireloop-api'
 import { stripe } from '@/lib/stripe'
 
 const SEEKER_PLAN_PRICE_IDS = {
-    pro: 'price_1UkB6DAGY4FBupk395CbSwQf',
-    premium: 'price_1UkB6DAGY4FBupk3c3V2eNOM',
-} as const
+    pro: process.env.STRIPE_SEEKER_PRO_PRICE_ID,
+    premium: process.env.STRIPE_SEEKER_PREMIUM_PRICE_ID,
+}
 
 type CheckoutRole = 'seeker' | 'recruiter'
 type CheckoutPlan = 'pro' | 'premium' | 'growth' | 'enterprise'
