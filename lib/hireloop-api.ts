@@ -13,6 +13,7 @@ import type {
   PublicJobsResponse,
   RecruiterApplicantsResponse,
   RecruiterJob,
+  RecruiterPlan,
   RecruiterWorkspace,
   SeekerPlan,
 } from "@/lib/jobs"
@@ -305,6 +306,33 @@ export async function updateSeekerPlanFromStripe(
 
   return sendRequest<{ updated: boolean; stale?: boolean }>(
     "/billing/seeker-plan",
+    { method: "POST", body: payload },
+    { "x-api-secret": API_SECRET }
+  )
+}
+
+export type StripeRecruiterPlanUpdate = {
+  userId: string
+  plan: RecruiterPlan
+  customerId: string | null
+  subscriptionId: string
+  subscriptionStatus: string
+  eventId: string
+  eventCreated: number
+}
+
+export async function updateRecruiterPlanFromStripe(
+  payload: StripeRecruiterPlanUpdate
+): Promise<{ updated: boolean; stale?: boolean }> {
+  if (!API_SECRET) {
+    throw new HireloopApiError(
+      "The job service is not configured. Please try again later.",
+      500
+    )
+  }
+
+  return sendRequest<{ updated: boolean; stale?: boolean }>(
+    "/billing/recruiter-plan",
     { method: "POST", body: payload },
     { "x-api-secret": API_SECRET }
   )

@@ -37,4 +37,10 @@ secret for that webhook endpoint. Subscribe the endpoint to:
 - `customer.subscription.updated`
 - `customer.subscription.deleted`
 
+Recruiter Growth and Enterprise checkout use recurring Stripe prices configured
+with `STRIPE_RECRUITER_PRO_PRICE_ID` and
+`STRIPE_RECRUITER_PREMIUM_PRICE_ID`, respectively. Keep these server-only
+environment variables configured in the app deployment; the ProRecruiter
+Stripe product maps to Growth, and PremiumRecruiter maps to Enterprise.
+
 Keep the Stripe secret keys and webhook signing secret out of source control.

@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server"
 import Stripe from "stripe"
 
-import { updateSeekerPlanFromStripe } from "@/lib/hireloop-api"
+import {
+  updateRecruiterPlanFromStripe,
+  updateSeekerPlanFromStripe,
+} from "@/lib/hireloop-api"
 import { stripe } from "@/lib/stripe"
-import { isSeekerPlan } from "@/lib/jobs"
+import { isRecruiterPlan, isSeekerPlan } from "@/lib/jobs"
 
 function getStripeId(value: string | { id: string } | null): string | null {
   return typeof value === "string" ? value : value?.id ?? null
@@ -15,8 +18,9 @@ async function syncSubscription(
 ) {
   const userId = subscription.metadata.userId
   const plan = subscription.metadata.plan
+  const role = subscription.metadata.role ?? "seeker"
 
-  if (!userId || !isSeekerPlan(plan) || plan === "free") {
+  if (!userId || (role !== "seeker" && role !== "recruiter")) {
     console.error("Ignoring Stripe subscription without valid Hireloop metadata.", {
       eventId: event.id,
       subscriptionId: subscription.id,
@@ -25,14 +29,42 @@ async function syncSubscription(
   }
 
   const hasAccess = ["active", "trialing"].includes(subscription.status)
-  await updateSeekerPlanFromStripe({
+  const update = {
     userId,
-    plan: hasAccess ? plan : "free",
     customerId: getStripeId(subscription.customer),
     subscriptionId: subscription.id,
     subscriptionStatus: subscription.status,
     eventId: event.id,
     eventCreated: event.created,
+  }
+
+  if (role === "seeker") {
+    if (!isSeekerPlan(plan) || plan === "free") {
+      console.error("Ignoring Stripe subscription without valid seeker plan metadata.", {
+        eventId: event.id,
+        subscriptionId: subscription.id,
+      })
+      return
+    }
+
+    await updateSeekerPlanFromStripe({
+      ...update,
+      plan: hasAccess ? plan : "free",
+    })
+    return
+  }
+
+  if (!isRecruiterPlan(plan) || plan === "free") {
+    console.error("Ignoring Stripe subscription without valid recruiter plan metadata.", {
+      eventId: event.id,
+      subscriptionId: subscription.id,
+    })
+    return
+  }
+
+  await updateRecruiterPlanFromStripe({
+    ...update,
+    plan: hasAccess ? plan : "free",
   })
 }
 
@@ -77,6 +109,7 @@ export async function POST(request: Request) {
       const checkoutSession = event.data.object
       const userId = checkoutSession.metadata?.userId
       const plan = checkoutSession.metadata?.plan
+      const role = checkoutSession.metadata?.role ?? "seeker"
       const subscriptionId = getStripeId(checkoutSession.subscription)
 
       if (
@@ -89,11 +122,17 @@ export async function POST(request: Request) {
         return NextResponse.json({ received: true })
       }
 
+      const validPlan =
+        role === "seeker"
+          ? isSeekerPlan(plan) && plan !== "free"
+          : role === "recruiter"
+            ? isRecruiterPlan(plan) && plan !== "free"
+            : false
+
       if (
         !userId ||
         checkoutSession.client_reference_id !== userId ||
-        !isSeekerPlan(plan) ||
-        plan === "free" ||
+        !validPlan ||
         !subscriptionId
       ) {
         console.error("Completed Stripe Checkout session has invalid Hireloop metadata.", {
@@ -107,9 +146,11 @@ export async function POST(request: Request) {
       }
 
       const subscription = await stripe.subscriptions.retrieve(subscriptionId)
+      const subscriptionRole = subscription.metadata.role ?? "seeker"
       if (
         subscription.metadata.userId !== userId ||
-        subscription.metadata.plan !== plan
+        subscription.metadata.plan !== plan ||
+        subscriptionRole !== role
       ) {
         console.error("Stripe subscription metadata does not match its Checkout session.", {
           eventId: event.id,

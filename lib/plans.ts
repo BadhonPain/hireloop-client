@@ -68,7 +68,7 @@ export const RECRUITER_PLAN_CATALOG: PlanCatalogItem[] = [
   {
     id: "growth",
     label: RECRUITER_PLANS.growth.label,
-    priceMonthly: 29,
+    priceMonthly: 49,
     tagline: "Hire for a growing team",
     limitLabel: `${RECRUITER_PLANS.growth.activeJobLimit} active jobs`,
     features: [
@@ -81,7 +81,7 @@ export const RECRUITER_PLAN_CATALOG: PlanCatalogItem[] = [
   {
     id: "enterprise",
     label: RECRUITER_PLANS.enterprise.label,
-    priceMonthly: 99,
+    priceMonthly: 149,
     tagline: "Scale your hiring",
     limitLabel: `${RECRUITER_PLANS.enterprise.activeJobLimit} active jobs`,
     features: [

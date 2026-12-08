@@ -2,18 +2,47 @@ import { NextResponse } from 'next/server'
 import { headers } from 'next/headers'
 
 import { auth } from '@/lib/auth'
-import { fetchSeekerApplications } from '@/lib/hireloop-api'
+import { fetchSeekerApplications, fetchWorkspace } from '@/lib/hireloop-api'
 import { stripe } from '@/lib/stripe'
 
-const PLAN_PRICE_IDS = {
+const SEEKER_PLAN_PRICE_IDS = {
     pro: 'price_1UkB6DAGY4FBupk395CbSwQf',
     premium: 'price_1UkB6DAGY4FBupk3c3V2eNOM',
 } as const
 
-type CheckoutPlan = keyof typeof PLAN_PRICE_IDS
+type CheckoutRole = 'seeker' | 'recruiter'
+type CheckoutPlan = 'pro' | 'premium' | 'growth' | 'enterprise'
 
 function isCheckoutPlan(value: unknown): value is CheckoutPlan {
-    return typeof value === 'string' && value in PLAN_PRICE_IDS
+    return (
+        value === 'pro' ||
+        value === 'premium' ||
+        value === 'growth' ||
+        value === 'enterprise'
+    )
+}
+
+function isPlanForRole(
+    role: CheckoutRole,
+    plan: CheckoutPlan
+): boolean {
+    return role === 'seeker'
+        ? plan === 'pro' || plan === 'premium'
+        : plan === 'growth' || plan === 'enterprise'
+}
+
+function getPriceId(role: CheckoutRole, plan: CheckoutPlan) {
+    if (role === 'seeker') {
+        if (plan === 'pro') return SEEKER_PLAN_PRICE_IDS.pro
+        if (plan === 'premium') return SEEKER_PLAN_PRICE_IDS.premium
+        return undefined
+    }
+
+    if (plan === 'growth') return process.env.STRIPE_RECRUITER_PRO_PRICE_ID
+    if (plan === 'enterprise') {
+        return process.env.STRIPE_RECRUITER_PREMIUM_PRICE_ID
+    }
+    return undefined
 }
 
 export async function POST(request: Request) {
@@ -51,16 +80,27 @@ export async function POST(request: Request) {
         }
 
         const role = (userSession.user as { role?: unknown }).role
-        if (role !== 'seeker') {
+        if (role !== 'seeker' && role !== 'recruiter') {
             return NextResponse.json(
-                { error: 'Only job seeker accounts can purchase these plans.' },
+                { error: 'Only seeker and recruiter accounts can purchase plans.' },
                 { status: 403 }
             )
         }
 
+        if (!isPlanForRole(role, plan)) {
+            return NextResponse.json(
+                { error: 'Choose a plan available for your account type.' },
+                { status: 400 }
+            )
+        }
+
         const userId = userSession.user.id
-        const seeker = await fetchSeekerApplications(userId)
-        if (seeker.plan !== 'free') {
+        const currentPlan =
+            role === 'seeker'
+                ? (await fetchSeekerApplications(userId)).plan
+                : (await fetchWorkspace(userId)).plan
+
+        if (currentPlan !== 'free') {
             return NextResponse.json(
                 {
                     error:
@@ -70,26 +110,37 @@ export async function POST(request: Request) {
             )
         }
 
+        const priceId = getPriceId(role, plan)
+
+        if (!priceId) {
+            return NextResponse.json(
+                { error: `The Stripe price for ${plan} is not configured.` },
+                { status: 503 }
+            )
+        }
+
         const session = await stripe.checkout.sessions.create({
             line_items: [
                 {
-                    price: PLAN_PRICE_IDS[plan],
+                    price: priceId,
                     quantity: 1,
                 },
             ],
             mode: 'subscription',
             success_url: `${origin}/success?session_id={CHECKOUT_SESSION_ID}`,
-            cancel_url: `${origin}/dashboard/seeker/billing`,
+            cancel_url: `${origin}/dashboard/${role}/billing`,
             client_reference_id: userId,
             customer_email: userSession.user.email || undefined,
             metadata: {
                 plan,
                 userId,
+                role,
             },
             subscription_data: {
                 metadata: {
                     plan,
                     userId,
+                    role,
                 },
             },
             integration_identifier: 'Hireloop_Website_001',

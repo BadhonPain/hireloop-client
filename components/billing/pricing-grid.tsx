@@ -15,7 +15,10 @@ import {
 } from "@/lib/plans"
 import { cn } from "@/lib/utils"
 
-const SEEKER_CHECKOUT_PLANS = new Set(["pro", "premium"])
+const CHECKOUT_PLANS = {
+  seeker: new Set(["pro", "premium"]),
+  recruiter: new Set(["growth", "enterprise"]),
+} satisfies Record<BillingRole, Set<string>>
 
 function CheckoutButton({ label }: { label: string }) {
   const { pending } = useFormStatus()
@@ -74,9 +77,8 @@ export function PricingGrid({
 
         const canCheckout =
           cta === "checkout" &&
-          role === "seeker" &&
           currentPlan === "free" &&
-          SEEKER_CHECKOUT_PLANS.has(plan.id) &&
+          CHECKOUT_PLANS[role].has(plan.id) &&
           action === "Upgrade"
 
         return (
@@ -168,11 +170,7 @@ export function PricingGrid({
                 <Button
                   className="w-full bg-[#FFA14A] text-[#221407] hover:bg-[#ffb46e]"
                   onClick={() => {
-                    toast.info(
-                      role === "recruiter"
-                        ? "Recruiter checkout is coming soon."
-                        : "Contact support to change your plan."
-                    )
+                    toast.info("Contact support to change your plan.")
                   }}
                 >
                   {action}
