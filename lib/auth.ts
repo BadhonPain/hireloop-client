@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth"
 import { MongoClient } from "mongodb"
 import { mongodbAdapter } from "@better-auth/mongo-adapter"
 import * as z from "zod"
+import { admin } from "better-auth/plugins"
 
 import { SIGN_UP_ROLES, USER_ROLES } from "@/lib/roles"
 
@@ -32,6 +33,10 @@ export const auth = betterAuth({
       clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
     },
   },
+
+  plugins: [
+    admin()
+  ],
 
   database: mongodbAdapter(db, {
     client,
