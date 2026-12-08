@@ -3,6 +3,7 @@ import {
   type JobSearchFilters,
 } from "@/lib/job-search"
 import type {
+  ApplicationStatus,
   ApplyToJobResponse,
   JobApplicationSummary,
   JobSalary,
@@ -345,5 +346,25 @@ export async function fetchJobApplicants(
   return request<RecruiterApplicantsResponse>(
     `/jobs/${encodeURIComponent(jobId)}/applicants`,
     userId
+  )
+}
+
+export async function updateJobApplicantStatusRequest(
+  userId: string,
+  jobId: string,
+  applicationId: string,
+  status: ApplicationStatus
+): Promise<{ applicationId: string; status: ApplicationStatus; message: string }> {
+  return request<{
+    applicationId: string
+    status: ApplicationStatus
+    message: string
+  }>(
+    `/jobs/${encodeURIComponent(jobId)}/applicants/${encodeURIComponent(applicationId)}/status`,
+    userId,
+    {
+      method: "PATCH",
+      body: { status },
+    }
   )
 }

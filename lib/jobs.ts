@@ -234,6 +234,13 @@ export const APPLICATION_STATUSES = [
 
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number]
 
+export function isApplicationStatus(value: unknown): value is ApplicationStatus {
+  return (
+    typeof value === "string" &&
+    (APPLICATION_STATUSES as readonly string[]).includes(value)
+  )
+}
+
 export const applicationStatusLabels: Record<ApplicationStatus, string> = {
   applied: "Applied",
   "under-review": "Under review",

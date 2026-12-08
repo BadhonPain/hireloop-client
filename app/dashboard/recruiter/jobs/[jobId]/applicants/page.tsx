@@ -3,19 +3,21 @@ import Link from "next/link"
 import { notFound, redirect } from "next/navigation"
 import {
   ArrowLeft,
-  Briefcase,
-  CalendarDays,
-  Mail,
+  ArrowUpRight,
+  BriefcaseBusiness,
+  CheckCircle2,
+  Clock3,
+  Sparkles,
   UsersRound,
+  type LucideIcon,
 } from "lucide-react"
 
-import { ApplicationStatusBadge } from "@/components/jobs/application-status-badge"
+import { ApplicantPipeline } from "@/app/dashboard/recruiter/jobs/[jobId]/applicants/applicant-pipeline"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { UserAvatar } from "@/components/user-avatar"
 import { auth } from "@/lib/auth"
 import { HireloopApiError } from "@/lib/hireloop-api"
-import { formatJobDate } from "@/lib/job-format"
+import { formatJobDate, formatRelativeTime } from "@/lib/job-format"
 import { getJobApplicants, getRecruiterJob } from "@/lib/jobs-data"
 import {
   jobStatusLabels,
@@ -24,21 +26,6 @@ import {
   type RecruiterApplicant,
 } from "@/lib/jobs"
 import { isUserRole } from "@/lib/roles"
-
-const statusOrder: ApplicationStatus[] = [
-  "applied",
-  "under-review",
-  "shortlisted",
-  "offered",
-  "rejected",
-]
-
-const dateFormatter = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  timeZone: "UTC",
-})
 
 export default async function JobApplicantsPage({
   params,
@@ -80,200 +67,213 @@ export default async function JobApplicantsPage({
   const location = job.location.remote
     ? "Remote"
     : [job.location.city, job.location.country].filter(Boolean).join(", ") ||
-    "Location not set"
+      "Location not set"
+  const postedDate = formatJobDate(job.createdAt)
+  const statusCounts: Record<ApplicationStatus, number> = {
+    applied: 0,
+    "under-review": 0,
+    shortlisted: 0,
+    rejected: 0,
+    offered: 0,
+  }
 
-  const statusCounts = statusOrder
-    .map((status) => ({
-      status,
-      count: applicants.filter((applicant) => applicant.status === status)
-        .length,
-    }))
-    .filter((entry) => entry.count > 0)
+  for (const applicant of applicants) {
+    statusCounts[applicant.status] += 1
+  }
+
+  const summaryCards: {
+    label: string
+    value: number
+    detail: string
+    icon: LucideIcon
+    tone: string
+  }[] = [
+    {
+      label: "Total applicants",
+      value: applicants.length,
+      detail: "Candidates for this role",
+      icon: UsersRound,
+      tone: "bg-sky-500/10 text-sky-600 dark:text-sky-300",
+    },
+    {
+      label: "New applications",
+      value: statusCounts.applied,
+      detail: "Ready for first review",
+      icon: BriefcaseBusiness,
+      tone: "bg-amber-500/10 text-amber-600 dark:text-amber-300",
+    },
+    {
+      label: "In review",
+      value: statusCounts["under-review"],
+      detail: "Currently being assessed",
+      icon: Clock3,
+      tone: "bg-violet-500/10 text-violet-600 dark:text-violet-300",
+    },
+    {
+      label: "Shortlisted",
+      value: statusCounts.shortlisted,
+      detail: "Promising candidates",
+      icon: Sparkles,
+      tone: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-300",
+    },
+  ]
+
+  const applicantsWithDates = applicants.map((applicant) => ({
+    ...applicant,
+    appliedLabel: formatJobDate(applicant.createdAt),
+    relativeLabel: formatRelativeTime(applicant.createdAt),
+  }))
 
   return (
-    <div className="mx-auto w-full max-w-5xl">
-      <div className="flex items-start gap-3">
-        <Button
-          variant="outline"
-          size="icon"
-          render={
-            <Link
-              href="/dashboard/recruiter/jobs"
-              aria-label="Back to manage jobs"
-            />
-          }
-        >
-          <ArrowLeft />
-        </Button>
-        <div>
-          <p className="text-[11px] font-semibold tracking-[0.2em] text-muted-foreground uppercase">
-            Applicants
-          </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight">
-            {job.title}
-          </h1>
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <Badge variant="outline" className="h-6">
-              {jobStatusLabels[job.status]}
-            </Badge>
-            <span>{job.category}</span>
-            <span aria-hidden="true">·</span>
-            <span>{jobTypeLabels[job.type]}</span>
-            <span aria-hidden="true">·</span>
-            <span>{location}</span>
-            {job.createdAt && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>
-                  Posted {dateFormatter.format(new Date(job.createdAt))}
-                </span>
-              </>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-6 overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-        <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-          <div>
-            <h2 className="text-sm font-semibold">Applicant pipeline</h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Review everyone who applied to this role.
+    <div className="mx-auto w-full max-w-6xl space-y-6">
+      <section className="relative isolate overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-card via-card to-primary/[0.06] p-5 shadow-sm sm:p-7">
+        <div className="pointer-events-none absolute -top-20 right-0 -z-10 size-64 rounded-full bg-[#FFA14A]/10 blur-3xl" />
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="-ml-2 mb-4 text-muted-foreground"
+              render={<Link href="/dashboard/recruiter/jobs" />}
+            >
+              <ArrowLeft data-icon="inline-start" />
+              Manage jobs
+            </Button>
+            <p className="text-[11px] font-semibold tracking-[0.2em] text-muted-foreground uppercase">
+              Hiring workspace
             </p>
-          </div>
-          <Badge variant="outline" className="h-6 w-fit gap-1.5">
-            <UsersRound className="size-3" />
-            {applicants.length}{" "}
-            {applicants.length === 1 ? "applicant" : "applicants"}
-          </Badge>
-        </div>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
+              Candidate pipeline
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+              Review applicants and move promising candidates through the
+              hiring process.
+            </p>
 
-        {errorMessage ? (
-          <div className="p-6">
-            <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-4">
-              <h3 className="text-sm font-semibold">
-                Couldn&apos;t load applicants
-              </h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {errorMessage}
-              </p>
-              <Button
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <Badge
                 variant="outline"
-                className="mt-4"
-                render={
-                  <Link
-                    href={`/dashboard/recruiter/jobs/${job.id}/applicants`}
-                  />
-                }
+                className="h-7 border-primary/20 bg-primary/5 px-2.5 text-foreground"
               >
-                Try again
-              </Button>
+                {jobStatusLabels[job.status]}
+              </Badge>
+              <span className="max-w-full truncate text-sm font-medium">
+                {job.title}
+              </span>
+              <span aria-hidden="true" className="text-muted-foreground/50">
+                ·
+              </span>
+              <span className="text-sm text-muted-foreground">
+                {job.category}
+              </span>
+              <span aria-hidden="true" className="text-muted-foreground/50">
+                ·
+              </span>
+              <span className="text-sm text-muted-foreground">
+                {jobTypeLabels[job.type]}
+              </span>
+              <span aria-hidden="true" className="text-muted-foreground/50">
+                ·
+              </span>
+              <span className="text-sm text-muted-foreground">{location}</span>
+              {postedDate && (
+                <span className="text-sm text-muted-foreground">
+                  · Posted {postedDate}
+                </span>
+              )}
             </div>
           </div>
-        ) : applicants.length === 0 ? (
-          <div className="grid place-items-center px-6 py-16 text-center">
-            <span className="grid size-14 place-items-center rounded-2xl bg-[#FFA14A]/12 text-[#C86A12] dark:text-[#FFB15C]">
-              <Briefcase className="size-6" />
-            </span>
-            <h3 className="mt-4 text-sm font-semibold">No applicants yet</h3>
-            <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-              Applications will appear here as soon as candidates apply. Share
-              the role to get more eyes on it.
-            </p>
+
+          <div className="flex shrink-0 items-center gap-2">
+            {errorMessage ? (
+              <Badge variant="outline" className="h-9 px-3 text-xs">
+                Applicants unavailable
+              </Badge>
+            ) : (
+              <Badge variant="outline" className="h-9 gap-2 px-3 text-sm">
+                <UsersRound
+                  className="size-4 text-primary"
+                  aria-hidden="true"
+                />
+                {applicants.length}{" "}
+                {applicants.length === 1 ? "applicant" : "applicants"}
+              </Badge>
+            )}
             <Button
               variant="outline"
-              className="mt-5"
-              render={
-                <Link href={`/dashboard/recruiter/jobs/${job.id}/edit`} />
-              }
+              render={<Link href={`/jobs/${job.id}`} />}
             >
-              Edit job post
+              View posting
+              <ArrowUpRight data-icon="inline-end" />
             </Button>
           </div>
-        ) : (
-          <div className="p-4 sm:p-5">
-            {statusCounts.length > 0 && (
-              <div className="mb-4 flex flex-wrap gap-2">
-                {statusCounts.map((entry) => (
-                  <ApplicationStatusBadge
-                    key={entry.status}
-                    status={entry.status}
-                    className="gap-1.5"
-                  />
-                ))}
-              </div>
-            )}
+        </div>
+      </section>
 
-            <div className="grid gap-3">
-              {applicants.map((applicant) => {
-                const appliedAt = formatJobDate(applicant.createdAt)
+      {!errorMessage && (
+        <section
+          aria-label="Applicant overview"
+          className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+        >
+          {summaryCards.map((card) => {
+            const Icon = card.icon
 
-                return (
-                  <article
-                    key={applicant.id}
-                    className="rounded-2xl border border-border bg-background p-4"
+            return (
+              <article
+                key={card.label}
+                className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-medium text-muted-foreground">
+                      {card.label}
+                    </p>
+                    <p className="mt-2 text-3xl font-semibold tracking-tight">
+                      {card.value}
+                    </p>
+                  </div>
+                  <span
+                    className={`grid size-10 place-items-center rounded-xl ${card.tone}`}
                   >
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                      <div className="flex min-w-0 items-start gap-3">
-                        <UserAvatar
-                          name={applicant.name}
-                          email={applicant.email}
-                          className="size-10"
-                        />
-                        <div className="min-w-0">
-                          <h3 className="truncate text-sm font-semibold tracking-tight">
-                            {applicant.name}
-                          </h3>
-                          {applicant.email ? (
-                            <a
-                              href={`mailto:${applicant.email}`}
-                              className="mt-0.5 inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
-                            >
-                              <Mail className="size-3" aria-hidden="true" />
-                              <span className="truncate">
-                                {applicant.email}
-                              </span>
-                            </a>
-                          ) : (
-                            <p className="mt-0.5 text-xs text-muted-foreground">
-                              No email on file
-                            </p>
-                          )}
-                          {appliedAt && (
-                            <p className="mt-1 inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-                              <CalendarDays
-                                className="size-3"
-                                aria-hidden="true"
-                              />
-                              Applied {appliedAt}
-                            </p>
-                          )}
-                        </div>
-                      </div>
+                    <Icon className="size-5" aria-hidden="true" />
+                  </span>
+                </div>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {card.detail}
+                </p>
+              </article>
+            )
+          })}
+        </section>
+      )}
 
-                      <ApplicationStatusBadge status={applicant.status} />
-                    </div>
+      {errorMessage ? (
+        <section
+          role="alert"
+          className="rounded-2xl border border-destructive/30 bg-destructive/5 p-5 sm:p-6"
+        >
+          <h2 className="text-sm font-semibold">Couldn&apos;t load applicants</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{errorMessage}</p>
+          <Button
+            variant="outline"
+            className="mt-4"
+            render={
+              <Link href={`/dashboard/recruiter/jobs/${job.id}/applicants`} />
+            }
+          >
+            Try again
+          </Button>
+        </section>
+      ) : (
+        <ApplicantPipeline
+          jobId={job.id}
+          initialApplicants={applicantsWithDates}
+        />
+      )}
 
-                    {applicant.coverLetter ? (
-                      <details className="mt-4 rounded-xl border border-border bg-muted/30 px-4 py-3">
-                        <summary className="cursor-pointer text-xs font-medium text-muted-foreground select-none">
-                          Cover letter
-                        </summary>
-                        <p className="mt-2 text-sm leading-6 whitespace-pre-line text-foreground/80">
-                          {applicant.coverLetter}
-                        </p>
-                      </details>
-                    ) : (
-                      <p className="mt-4 text-xs text-muted-foreground">
-                        No cover letter attached.
-                      </p>
-                    )}
-                  </article>
-                )
-              })}
-            </div>
-          </div>
-        )}
+      <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
+        <CheckCircle2 className="size-3.5 text-emerald-500" aria-hidden="true" />
+        Keep candidate decisions organized in one place.
       </div>
     </div>
   )
